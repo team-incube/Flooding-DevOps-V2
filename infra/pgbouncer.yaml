@@ -1,0 +1,119 @@
+---
+# PgBouncer — transaction connection pooler between HikariCP and PostgreSQL
+# pool_mode=transaction: HikariCP(max 10/pod × 8 pods = 80) → PgBouncer → PostgreSQL(25 connections)
+# userlist Secret must be created separately (contains md5 hash):
+#   bash infra/create-pgbouncer-secret.sh
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pgbouncer-config
+  namespace: flooding
+data:
+  pgbouncer.ini: |
+    [databases]
+    flooding     = host=postgres port=5432 dbname=flooding
+    flooding_dev = host=postgres port=5432 dbname=flooding_dev
+
+    [pgbouncer]
+    listen_addr = 0.0.0.0
+    listen_port = 5432
+    auth_type   = scram-sha-256
+    auth_file   = /etc/pgbouncer/userlist.txt
+
+    pool_mode            = transaction
+    max_client_conn      = 200
+    default_pool_size    = 25
+    min_pool_size        = 5
+    reserve_pool_size    = 5
+    reserve_pool_timeout = 3
+
+    server_idle_timeout  = 300
+    client_idle_timeout  = 300
+    server_reset_query   = DISCARD ALL
+
+    ; JDBC driver sets extra_float_digits at startup — must be ignored
+    ignore_startup_parameters = extra_float_digits
+
+    log_connections    = 0
+    log_disconnections = 0
+    log_pooler_errors  = 1
+
+    admin_users = flooding
+    stats_users = flooding
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgbouncer
+  namespace: flooding
+  labels:
+    app: pgbouncer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pgbouncer
+  template:
+    metadata:
+      labels:
+        app: pgbouncer
+    spec:
+      imagePullSecrets:
+        - name: harbor-pull-secret
+      containers:
+        - name: pgbouncer
+          image: gsmsv-1.yujun.kr:28104/flooding/pgbouncer:1.22.1
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: config
+              mountPath: /etc/pgbouncer/pgbouncer.ini
+              subPath: pgbouncer.ini
+              readOnly: true
+            - name: userlist
+              mountPath: /etc/pgbouncer/userlist.txt
+              subPath: userlist.txt
+              readOnly: true
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          livenessProbe:
+            tcpSocket:
+              port: 5432
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            tcpSocket:
+              port: 5432
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: config
+          configMap:
+            name: pgbouncer-config
+        - name: userlist
+          secret:
+            secretName: pgbouncer-userlist
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgbouncer
+  namespace: flooding
+spec:
+  selector:
+    app: pgbouncer
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP

@@ -9,7 +9,7 @@ NAMESPACE="flooding"
 
 echo "=== flooding-server-secret 생성 ==="
 kubectl create secret generic flooding-server-secret \
-  --from-literal=DB_URL="jdbc:postgresql://postgres.flooding.svc:5432/flooding" \
+  --from-literal=DB_URL="jdbc:postgresql://pgbouncer.flooding.svc:5432/flooding?prepareThreshold=0" \
   --from-literal=DB_USERNAME="flooding" \
   --from-literal=DB_PASSWORD="***REMOVED***" \
   --from-literal=DB_DRIVER="org.postgresql.Driver" \
