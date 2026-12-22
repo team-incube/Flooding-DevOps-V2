@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/team-incube/flooding-ai
-  tag: "main-1a38621"
+  tag: "main-90e0411"
   pullPolicy: IfNotPresent
 
 replicaCount: 1
