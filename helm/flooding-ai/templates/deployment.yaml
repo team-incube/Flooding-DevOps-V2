@@ -15,6 +15,8 @@ spec:
       labels:
         app: flooding-ai
     spec:
+      imagePullSecrets:
+        - name: harbor-pull-secret
       nodeSelector:
         role: ai
       tolerations:
@@ -25,6 +27,9 @@ spec:
         - name: flooding-ai
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom:
+            - secretRef:
+                name: flooding-ai-obot-secret
           ports:
             - containerPort: {{ .Values.service.port }}
           resources:

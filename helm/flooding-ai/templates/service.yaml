@@ -6,10 +6,9 @@ metadata:
   labels:
     app: flooding-ai
 spec:
-  type: NodePort
+  type: ClusterIP
   selector:
     app: flooding-ai
   ports:
     - port: {{ .Values.service.port }}
       targetPort: {{ .Values.service.port }}
-      nodePort: {{ .Values.service.nodePort }}

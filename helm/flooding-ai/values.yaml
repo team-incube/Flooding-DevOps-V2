@@ -1,13 +1,12 @@
 image:
-  repository: baeyongbin/flooding-ai
-  tag: "latest"
-  pullPolicy: Always
+  repository: gsmsv-1.yujun.kr:28104/flooding/flooding-ai
+  tag: "main-297890e"
+  pullPolicy: IfNotPresent
 
-replicaCount: 0
+replicaCount: 1
 
 service:
   port: 8000
-  nodePort: 32677
 
 resources:
   requests:
