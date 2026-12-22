@@ -16,7 +16,7 @@ spec:
         app: flooding-ai
     spec:
       imagePullSecrets:
-        - name: harbor-pull-secret
+        - name: ghcr-pull-secret
       nodeSelector:
         role: ai
       tolerations:

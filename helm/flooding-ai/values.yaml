@@ -1,6 +1,6 @@
 image:
-  repository: gsmsv-1.yujun.kr:28104/flooding/flooding-ai
-  tag: "main-297890e"
+  repository: ghcr.io/team-incube/flooding-ai
+  tag: "main-1a38621"
   pullPolicy: IfNotPresent
 
 replicaCount: 1
